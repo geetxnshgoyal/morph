@@ -286,7 +286,7 @@ enum IntentJob {
         if result.outputs.isEmpty {
             throw MorphIntentError.failed(result.failures.first ?? result.notes.first ?? "Nothing was made")
         }
-        return result.outputs
+        return RunResult.expandFolders(result.outputs)
     }
 
     /// Copies each file into a private inbox, keeping its name (and giving it an extension if it had none,

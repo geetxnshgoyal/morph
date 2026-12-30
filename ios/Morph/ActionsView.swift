@@ -41,7 +41,7 @@ final class JobModel: ObservableObject {
                     if case .running = self.phase { self.phase = .running(action, done: done, total: total) }
                 }
             }
-            withAnimation(Motion.settle) { phase = .finished(action, result) }
+            withAnimation(Motion.settle) { phase = .finished(action, result.expandingFolders()) }
             if Prefs.haptics {
                 UINotificationFeedbackGenerator().notificationOccurred(result.failures.isEmpty ? .success : .error)
             }

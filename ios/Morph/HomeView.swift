@@ -187,7 +187,7 @@ struct RecentRow: View {
     let onPreview: (URL) -> Void
 
     private var available: [URL] {
-        entry.undone ? [] : entry.outputs.filter { FileManager.default.fileExists(atPath: $0.path) }
+        entry.undone ? [] : RunResult.expandFolders(entry.outputs.filter { FileManager.default.fileExists(atPath: $0.path) })
     }
 
     var body: some View {

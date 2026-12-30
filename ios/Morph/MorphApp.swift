@@ -41,6 +41,24 @@ struct MorphApp: App {
             .task {
                 let args = ProcessInfo.processInfo.arguments
                 if let i = args.firstIndex(of: "-open"), i + 1 < args.count { state.open([URL(fileURLWithPath: args[i + 1])]) }
+                // `-selftest /folder`: every action on every file in it, results listed in Documents/selftest.txt.
+                if let i = args.firstIndex(of: "-selftest"), i + 1 < args.count {
+                    let files = ((try? FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: args[i + 1]), includingPropertiesForKeys: nil)) ?? [])
+                        .sorted { $0.lastPathComponent < $1.lastPathComponent }
+                    let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                    var report = ""
+                    for file in files {
+                        for action in Library.actions(for: [file]) where !action.id.hasPrefix("recipe.") {
+                            var o = Prefs.options
+                            o.outputDirectory = docs.appendingPathComponent("selftest/\(action.id)/\(file.lastPathComponent)")
+                            try? FileManager.default.createDirectory(at: o.outputDirectory!, withIntermediateDirectories: true)
+                            let r = await Runner.run(action, inputs: [file], options: o, record: false).expandingFolders()
+                            let made = r.outputs.filter { ((try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) > 0 }
+                            report += "\(r.failures.isEmpty && !made.isEmpty ? "ok  " : "FAIL") \(file.lastPathComponent) \(action.id) \(made.count) \(r.failures.joined(separator: "; "))\n"
+                        }
+                    }
+                    try? (report + "DONE\n").write(to: docs.appendingPathComponent("selftest.txt"), atomically: true, encoding: .utf8)
+                }
             }
             #endif
         }

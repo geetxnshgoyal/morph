@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-30: Winter update. Mac 1.0.5, Android 1.0.8, iPhone and iPad 1.0.6
+
+### iPhone and iPad
+- **Blur Faces, Read QR and Extract Text work again** on devices where the camera models couldn't start, falling back to the processor.
+- **Extract** is here: zip, tar, tar.gz and gz archives unpack in the app.
+- **PDF to Images and Extract show every file they make**, so each page or file can be previewed, shared or saved to Photos, instead of one folder you couldn't open.
+- Remove Metadata is only offered for files the phone can clean (photos and Apple's own video and audio).
+
+### Android
+- **Blur Faces, Read QR and Extract Text work in the Play Store version.** The release build had been stripping the on-device models they need.
+
+### Mac
+- OGG audio works again with recent ffmpeg builds, which dropped the Vorbis library.
+
 ## 2026-11-23: Mac 1.0.4, Windows 1.0.4, Android 1.0.7, iPhone and iPad 1.0.5
 
 ### Everywhere

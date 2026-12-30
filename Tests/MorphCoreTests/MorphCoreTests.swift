@@ -159,4 +159,28 @@ final class MorphCoreTests: XCTestCase {
         try Zip.write([("content.xml", xml(#"<office:document-content xmlns:office="o" xmlns:table="t" xmlns:text="x"><table:table table:name="S"><table:table-row><table:table-cell table:number-columns-repeated="2"><text:p>x</text:p></table:table-cell><table:table-cell table:number-columns-repeated="16000"/></table:table-row><table:table-row table:number-rows-repeated="1048000"><table:table-cell table:number-columns-repeated="16384"/></table:table-row></table:table></office:document-content>"#))], to: ods)
         XCTAssertEqual(try OfficeFiles.readSheets(ods).first?.rows, [["x", "x"]])
     }
+
+    func testExtractInApp() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let src = folder.appendingPathComponent("src/sub")
+        try FileManager.default.createDirectory(at: src, withIntermediateDirectories: true)
+        try String(repeating: "hello ", count: 500).write(to: src.appendingPathComponent("a.txt"), atomically: true, encoding: .utf8)
+        func run(_ tool: String, _ args: [String]) throws {
+            let p = Process(); p.executableURL = URL(fileURLWithPath: tool); p.arguments = args
+            p.currentDirectoryURL = folder.appendingPathComponent("src"); try p.run(); p.waitUntilExit()
+        }
+        try run("/usr/bin/zip", ["-qr", folder.appendingPathComponent("d.zip").path, "sub"])
+        try run("/usr/bin/tar", ["-czf", folder.appendingPathComponent("t.tar.gz").path, "sub"])
+        for name in ["d.zip", "t.tar.gz"] {
+            let out = try ArchiveOps.extractInApp(folder.appendingPathComponent(name), options: { var o = Options(); o.outputDirectory = folder; return o }())
+            XCTAssertEqual(try String(contentsOf: out.appendingPathComponent("sub/a.txt"), encoding: .utf8).count, 3000, name)
+        }
+        let evil = folder.appendingPathComponent("evil.zip")
+        try Zip.write([("../escape.txt", Data("x".utf8)), ("ok.txt", Data("y".utf8))], to: evil)
+        var o = Options(); o.outputDirectory = folder.appendingPathComponent("o")
+        try FileManager.default.createDirectory(at: o.outputDirectory!, withIntermediateDirectories: true)
+        let out = try ArchiveOps.extractInApp(evil, options: o)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: out.appendingPathComponent("ok.txt").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("o/escape.txt").path))
+    }
 }

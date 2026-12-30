@@ -10,8 +10,8 @@ packages:
 # One version for the app and its share sheet; the App Store requires them to match.
 settings:
   base:
-    MARKETING_VERSION: 1.0.5
-    CURRENT_PROJECT_VERSION: 12
+    MARKETING_VERSION: 1.0.6
+    CURRENT_PROJECT_VERSION: 13
 targets:
   Morph:
     type: application

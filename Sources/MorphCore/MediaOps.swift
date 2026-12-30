@@ -207,7 +207,12 @@ public enum MediaOps {
         case "aiff": ["-vn", "-c:a", "pcm_s16be"]
         default: ["-vn", "-c:a", "aac", "-b:a", "192k"]
         }
-        try await ExternalTool.ffmpeg(["-i", url.path] + codec + [out.path])
+        do {
+            try await ExternalTool.ffmpeg(["-i", url.path] + codec + [out.path])
+        } catch where ext == "ogg" && error.localizedDescription.contains("Encoder not found") {
+            // Homebrew's ffmpeg no longer ships libvorbis; its own Vorbis encoder is marked experimental and wants stereo.
+            try await ExternalTool.ffmpeg(["-i", url.path, "-vn", "-c:a", "vorbis", "-strict", "-2", "-ac", "2", "-b:a", "160k", out.path])
+        }
         return out
     }
 

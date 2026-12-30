@@ -4,6 +4,21 @@ import CoreGraphics
 
 public enum VisionOps {
     static func perform(_ requests: [VNRequest], on img: CGImage) throws {
+        do {
+            try VNImageRequestHandler(cgImage: img, options: [:]).perform(requests)
+        } catch {
+            // "Could not create inference context": no GPU or Neural Engine to hand (the simulator, some
+            // memory-starved devices). The CPU is slower but always there.
+            try performOnCPU(requests, on: img)
+        }
+    }
+
+    static func performOnCPU(_ requests: [VNRequest], on img: CGImage) throws {
+        for request in requests {
+            for (stage, devices) in (try? request.supportedComputeStageDevices) ?? [:] {
+                if let cpu = devices.first(where: { if case .cpu = $0 { true } else { false } }) { request.setComputeDevice(cpu, for: stage) }
+            }
+        }
         try VNImageRequestHandler(cgImage: img, options: [:]).perform(requests)
     }
 
@@ -19,7 +34,11 @@ public enum VisionOps {
 
     public static func readCodes(_ url: URL) throws -> [String] {
         let request = VNDetectBarcodesRequest()
-        try perform([request], on: firstImage(of: url))
+        let img = try firstImage(of: url)
+        try perform([request], on: img)
+        // Without a Neural Engine the barcode model can come back empty rather than fail.
+        if request.results?.isEmpty ?? true { try performOnCPU([request], on: img) }
+        if request.results?.isEmpty ?? true { request.revision = VNDetectBarcodesRequestRevision2; try performOnCPU([request], on: img) }
         var seen = Set<String>()
         return (request.results ?? []).compactMap(\.payloadStringValue).filter { seen.insert($0).inserted }
     }

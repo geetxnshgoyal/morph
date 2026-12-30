@@ -43,6 +43,10 @@ public struct Action: Identifiable, Sendable {
         guard urls.allSatisfy({ kinds.contains(FileKind(url: $0)) }) else { return false }
         if editsPixels, urls.contains(where: VectorOps.isSVG) { return false }
         if id == "tool.pictures", !urls.allSatisfy(OfficeFiles.hasPictures) { return false }
+        #if !os(macOS)
+        // Phones have no ffmpeg: only images and Apple's own audio and video containers can be cleaned.
+        if id == "tool.strip-metadata", !urls.allSatisfy({ FileKind(url: $0) == .image || ["mp4", "mov", "m4v", "m4a"].contains($0.pathExtension.lowercased()) }) { return false }
+        #endif
         if let ext = targetExtension, urls.allSatisfy({ $0.pathExtension.lowercased() == ext }) { return false }
         return true
     }
@@ -170,6 +174,8 @@ public enum Library {
         #if os(macOS)
         list.append(all("tool.tar-gz", "tar.gz", "archivebox", .tool, [.folder]) { try await ArchiveOps.tarGz($0, options: $1) })
         list.append(one("tool.extract", "Extract", "shippingbox.and.arrow.backward", .tool, [.archive]) { try await ArchiveOps.extract($0, options: $1) })
+        #else
+        list.append(one("tool.extract", "Extract", "shippingbox.and.arrow.backward", .tool, [.archive]) { try ArchiveOps.extractInApp($0, options: $1) })
         #endif
         return list
     }()

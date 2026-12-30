@@ -9,6 +9,25 @@ public struct RunResult: Sendable {
     public var inputBytes: Int64 = 0
     public var outputBytes: Int64 = 0
 
+    /// The same result with each folder made (PDF pages, an unpacked archive) swapped for the files in it, for
+    /// phones, where a folder can't be previewed, shared or saved to Photos.
+    public func expandingFolders() -> RunResult {
+        var result = self
+        result.outputs = Self.expandFolders(outputs)
+        return result
+    }
+
+    public static func expandFolders(_ urls: [URL]) -> [URL] {
+        urls.flatMap { url -> [URL] in
+            let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+            guard values?.isDirectory == true, values?.isPackage != true,
+                  let items = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.isRegularFileKey]) else { return [url] }
+            return items.compactMap { $0 as? URL }
+                .filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }
+                .sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+        }
+    }
+
     /// "171 KB → 139 KB", when there's a before and after to compare.
     public var sizeSummary: String? {
         guard inputBytes > 0, outputBytes > 0 else { return nil }
